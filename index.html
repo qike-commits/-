@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>提示词管理工具</title>
+    <style>
+        :root {
+            --bg: #f5f6f8;
+            --bg-secondary: #f8f9fb;
+            --sidebar-bg: #1e2433;
+            --sidebar-text: #b0b8c8;
+            --sidebar-active-bg: rgba(79, 124, 255, 0.2);
+            --sidebar-hover-bg: #2a3142;
+            --card-bg: #ffffff;
+            --card-bg-alt: #fafbfc;
+            --border: #e8ecf1;
+            --border-light: #f0f2f5;
+            --text: #2c3e50;
+            --text-secondary: #6b7c93;
+            --text-muted: #a0aab6;
+            --accent: #4f7cff;
+            --accent-light: #eef2ff;
+            --accent-glow: rgba(79, 124, 255, 0.15);
+            --danger: #e74c5e;
+            --danger-light: #fef0f2;
+            --pin-color: #f59e0b;
+            --pin-bg: #fffdf7;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+            --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.12);
+            --radius-sm: 6px;
+            --radius: 10px;
+            --radius-lg: 14px;
+            --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            --sidebar-width: 280px;
+            --detail-height: 200px;
+            --highlight-bg: #fff3b0;
+            --input-bg: #f9fafb;
+            --scrollbar-thumb: #d0d6de;
+            --badge-bg: rgba(255, 255, 255, 0.12);
+            --badge-text: #c0c8d6;
+            --overlay-bg: rgba(0, 0, 0, 0.45);
+            --modal-bg: #ffffff;
+            --toast-bg: #2c3e50;
+            --checkbox-border: #c8d0da;
+            --danger-bg: #fef0f2;
+            --pin-border: #fef3c7;
+        }
+        .theme-dark {
+            --bg: #161b22;
+            --bg-secondary: #1c2129;
+            --sidebar-bg: #0d1117;
+            --sidebar-text: #8b949e;
+            --sidebar-active-bg: rgba(79, 140, 255, 0.25);
+            --sidebar-hover-bg: #161b22;
+            --card-bg: #1c2129;
+            --card-bg-alt: #21262d;
+            --border: #30363d;
+            --border-light: #262c36;
+            --text: #e6edf3;
+            --text-secondary: #8b949e;
+            --text-muted: #6e7681;
+            --accent: #5b8cff;
+            --accent-light: #1a2540;
+            --accent-glow: rgba(91, 140, 255, 0.2);
+            --danger: #f85149;
+            --danger-light: #2d1518;
+            --pin-color: #d2991d;
+            --pin-bg: #1c2018;
+            --pin-border: #3d3a1a;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.25);
+            --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.35);
+            --highlight-bg: #5c4a1a;
+            --input-bg: #21262d;
+            --scrollbar-thumb: #484f58;
+            --badge-bg: rgba(255, 255, 255, 0.08);
+            --badge-text: #8b949e;
+            --overlay-bg: rgba(0, 0, 0, 0.65);
+            --modal-bg: #1c2129;
+            --toast-bg: #2d3748;
+            --checkbox-border: #484f58;
+            --danger-bg: #2d1518;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+            transition: background var(--transition), color var(--transition);
+        }
+        .sidebar {
+            width: var(--sidebar-width);
+            min-width: var(--sidebar-width);
+            background: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            z-index: 10;
+            box-shadow: 2px 0 24px rgba(0, 0, 0, 0.18);
+            transition: all var(--transition);
+        }
+        .sidebar-header {
+            padding: 18px 16px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .sidebar-header .logo-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            color: #fff;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px var(--accent-glow);
+        }
+        .sidebar-header .title-wrapper {
+            flex: 1;
+            min-width: 0;
+        }
+        .sidebar-header .site-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #fff;
+            letter-spacing: -0.3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1.5px solid transparent;
+            background: transparent;
+            outline: none;
+            font-family: var(--font);
+            width: 100%;
+        }
+        .sidebar-header .site-title.editable {
+            cursor: text;
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .sidebar-header .edit-title-icon {
+            display: none;
+            cursor: pointer;
+            font-size: 12px;
+            opacity: 0.5;
+            transition: opacity var(--transition-fast);
+            flex-shrink: 0;
+            padding: 3px;
+            border-radius: 3px;
+            color: var(--sidebar-text);
+        }
+        .sidebar-header.admin-mode .edit-title-icon {
+            display: block;
+        }
+        .sidebar-header .edit-title-icon:hover {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .sidebar-nav {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 10px;
+        }
+        .sidebar-nav::-webkit-scrollbar {
+            width: 4px;
+        }
+        .sidebar-nav::-webkit-scrollbar-thumb {
+            background: var(--scrollbar-thumb);
+            border-radius: 4px;
+        }
+        .tree-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13.5px;
+            transition: all var(--transition-fast);
+            color: var(--sidebar-text);
+            border-left: 2px solid transparent;
+            white-space: nowrap;
+        }
+        .tree-item:hover {
+            background: var(--sidebar-hover-bg);
+            color: #dde2ec;
+        }
+        .tree-item.active {
+            background: var(--sidebar-active-bg);
+            color: #fff;
+            font-weight: 500;
+            border-left-color: var(--accent);
+        }
+        .tree-item .toggle-icon {
+            width: 18px;
+            text-align: center;
+            flex-shrink: 0;
+            font-size: 11px;
+            transition: transform var(--transition-fast);
+            display: inline-block;
+        }
+        .tree-item .toggle-icon.expanded {
+            transform: rotate(90deg);
+        }
+        .tree-item .item-icon {
+            width: 18px;
+            text-align: center;
+            flex-shrink: 0;
+            font-size: 13px;
+            opacity: 0.85;
+        }
+        .tree-item .badge {
+            margin-left: auto;
+            background: var(--badge-bg);
+            font-size: 10.5px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            color: var(--badge-text);
+            font-weight: 500;
+        }
+        .tree-item.active .badge {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+        .tree-item .edit-actions {
+            display: none;
+            margin-left: auto;
+            gap: 2px;
+        }
+        .sidebar-nav.editing .tree-item .edit-actions {
+            display: flex;
+        }
+        .sidebar-nav.editing .tree-item .badge {
+            display: none;
+        }
+        .tree-item .edit-actions button {
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            font-size: 11px;
+            padding: 4px 6px;
+            border-radius: 3px;
+            opacity: 0.55;
+            transition: var(--transition-fast);
+        }
+        .tree-item .edit-actions button:hover {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .children-container {
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+        .children-container.collapsed {
+            max-height: 0 !important;
+        }
+        .sidebar-footer {
+            padding: 10px 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .sidebar-footer button {
+            flex: 1;
+            padding: 7px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: transparent;
+            color: #cdd4e0;
+            cursor: pointer;
+            font-size: 11.5px;
+            transition: var(--transition-fast);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .sidebar-footer button:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.35);
+            color: #fff;
+        }
+        .sidebar-footer button.export-btn {
+            border-color: var(--accent);
+            color: #8faeff;
+            font-weight: 500;
+        }
+        .sidebar-footer button.export-btn:hover {
+            background: rgba(79, 124, 255, 0.2);
+            color: #fff;
+        }
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            background: var(--bg);
+        }
+        .top-bar {
+            padding: 12px 20px;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+            box-shadow: var(--shadow-sm);
+            z-index: 5;
+        }
+        .top-bar .search-wrap {
+            flex: 1;
+            position: relative;
+            max-width: 500px;
+        }
+        .top-bar .search-wrap input {
+            width: 100%;
+            padding: 9px 14px 9px 36px;
+            border-radius: 22px;
+            border: 1.5px solid var(--border);
+            font-size: 13.5px;
+            background: var(--input-bg);
+            transition: var(--transition-fast);
+            outline: none;
+            font-family: var(--font);
+            color: var(--text);
+        }
+        .top-bar .search-wrap input:focus {
+            border-color: var(--accent);
+            background: #fff;
+            box-shadow: 0 0 0 4px var(--accent-glow);
+        }
+        .top-bar .search-wrap .search-icon {
+            position: absolute;
+            left: 13px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 14px;
+            pointer-events: none;
+        }
+        .top-bar .info-text {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            margin-left: auto;
+        }
+        .icon-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1.5px solid var(--border);
+            background: var(--card-bg);
+            cursor: pointer;
+            font-size: 15px;
+            color: var(--text-secondary);
+            transition: var(--transition-fast);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .icon-btn:hover {
+            background: var(--bg);
+            border-color: #c0c8d4;
+            transform: scale(1.05);
+        }
+        .icon-btn.logged-in {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+        .add-prompt-btn {
+            padding: 6px 16px;
+            border-radius: 20px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            display: none;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .add-prompt-btn.visible {
+            display: flex;
+        }
+        .add-prompt-btn:hover {
+            background: #3d6ae6;
+            box-shadow: 0 2px 8px var(--accent-glow);
+            transform: translateY(-1px);
+        }
+        .table-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 6px 20px;
+        }
+        .table-container::-webkit-scrollbar {
+            width: 5px;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: var(--scrollbar-thumb);
+            border-radius: 5px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13.5px;
+            table-layout: fixed;
+        }
+        table thead th {
+            background: var(--bg-secondary);
+            padding: 10px 10px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid var(--border);
+        }
+        table thead th:first-child {
+            width: 36px;
+            text-align: center;
+        }
+        table thead th:nth-child(2) {
+            width: 40px;
+            text-align: center;
+        }
+        table thead th:nth-child(3) {
+            width: 28%;
+        }
+        table thead th:nth-child(4) {
+            width: auto;
+        }
+        table tbody tr {
+            transition: all var(--transition-fast);
+            border-bottom: 1px solid var(--border-light);
+            cursor: pointer;
+            background: var(--card-bg);
+        }
+        table tbody tr:hover {
+            background: var(--card-bg-alt);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        table tbody tr.selected {
+            background: var(--accent-light);
+        }
+        table tbody tr.pinned-row {
+            background: var(--pin-bg);
+        }
+        table tbody td {
+            padding: 10px 10px;
+            vertical-align: middle;
+            color: var(--text);
+        }
+        table tbody td.content-preview {
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 12.8px;
+        }
+        .pin-icon {
+            color: var(--pin-color);
+            font-size: 15px;
+            cursor: pointer;
+            transition: var(--transition-fast);
+            display: inline-block;
+            padding: 2px;
+        }
+        .pin-icon:hover {
+            transform: scale(1.3);
+        }
+        .pin-icon.unpinned {
+            color: #d0d6de;
+            opacity: 0.4;
+        }
+        .checkbox-custom {
+            width: 17px;
+            height: 17px;
+            border-radius: 4px;
+            border: 2px solid var(--checkbox-border);
+            cursor: pointer;
+            transition: var(--transition-fast);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #fff;
+        }
+        .checkbox-custom.checked {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        .detail-panel {
+            height: var(--detail-height);
+            min-height: var(--detail-height);
+            border-top: 1px solid var(--border);
+            background: var(--card-bg);
+            padding: 16px 20px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .detail-panel .detail-title {
+            font-weight: 600;
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+        .detail-panel .detail-text {
+            background: var(--input-bg);
+            padding: 12px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-all;
+            border: 1px solid var(--border);
+        }
+        .detail-panel .admin-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+        }
+        .detail-panel .admin-actions button {
+            padding: 6px 14px;
+            border-radius: 18px;
+            border: 1.5px solid var(--border);
+            background: var(--card-bg);
+            cursor: pointer;
+            font-size: 12px;
+            transition: var(--transition-fast);
+        }
+        .detail-panel .admin-actions button:hover {
+            background: var(--bg);
+        }
+        .detail-panel .admin-actions button.danger {
+            color: var(--danger);
+            border-color: #fdd;
+        }
+        .detail-panel .admin-actions button.danger:hover {
+            background: var(--danger-bg);
+        }
+        .batch-bar {
+            padding: 10px 20px;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+        .batch-bar .count {
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--accent);
+        }
+        .batch-bar button {
+            padding: 7px 16px;
+            border-radius: 18px;
+            border: 1.5px solid var(--border);
+            background: var(--card-bg);
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 500;
+            transition: var(--transition-fast);
+            color: var(--text);
+        }
+        .batch-bar button.copy-btn {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .batch-bar button:hover {
+            transform: translateY(-1px);
+        }
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--toast-bg);
+            color: #fff;
+            padding: 10px 24px;
+            border-radius: 22px;
+            font-size: 13px;
+            z-index: 200;
+            animation: toastIn 0.35s ease, toastOut 0.3s ease 1.6s forwards;
+            box-shadow: var(--shadow-md);
+        }
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+        @keyframes toastOut {
+            from {
+                opacity: 1;
+            }
+            to {
+                opacity: 0;
+                transform: translateX(-50%) translateY(25px);
+            }
+        }
+        .highlight-match {
+            background: var(--highlight-bg);
+            border-radius: 2px;
+            padding: 0 2px;
+        }
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--overlay-bg);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(2px);
+        }
+        .modal {
+            background: var(--modal-bg);
+            border-radius: 14px;
+            padding: 24px 28px;
+            width: 520px;
+            max-width: 95vw;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            animation: modalIn 0.25s ease;
+        }
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        .modal h3 {
+            margin-bottom: 16px;
+            color: var(--text);
+        }
+        .modal label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--text-secondary);
+            margin-top: 10px;
+        }
+        .modal input,
+        .modal textarea,
+        .modal select {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 6px;
+            border: 1.5px solid var(--border);
+            font-size: 13px;
+            background: var(--input-bg);
+            color: var(--text);
+            font-family: var(--font);
+            outline: none;
+        }
+        .modal input:focus,
+        .modal textarea:focus,
+        .modal select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        .modal .btn-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+            justify-content: flex-end;
+        }
+        .modal .btn-row button {
+            padding: 9px 20px;
+            border-radius: 20px;
+            border: 1.5px solid var(--border);
+            cursor: pointer;
+            font-size: 13px;
+            font-family: var(--font);
+            background: var(--card-bg);
+            color: var(--text);
+            transition: var(--transition-fast);
+        }
+        .modal .btn-row button.primary {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+        .modal .btn-row button:hover {
+            background: var(--bg);
+        }
+        .modal .btn-row button.primary:hover {
+            background: #3d6ae6;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 侧边栏 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header" id="sidebarHeader">
+            <div class="logo-icon">✦</div>
+            <div class="title-wrapper">
+                <span class="site-title" id="siteTitleDisplay">提示词库</span>
+                <input type="text" class="site-title" id="siteTitleInput" style="display:none;" maxlength="30">
+            </div>
+            <span class="edit-title-icon" id="editTitleIcon" title="编辑网站标题">✎</span>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav"></nav>
+        <div class="sidebar-footer" id="sidebarFooter" style="display:none;">
+            <button onclick="addCategory()">+ 分类</button>
+            <button onclick="exportSite()" class="export-btn">⬇ 导出</button>
+            <button onclick="viewEditLog()">📋 日志</button>
+        </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <div class="main-content">
+        <div class="top-bar">
+            <div class="search-wrap">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" placeholder="搜索标题或内容..." oninput="onSearch()">
+            </div>
+            <span class="info-text">共 <strong id="totalCount">0</strong> 条</span>
+            <button class="add-prompt-btn" id="addPromptBtn" onclick="addPrompt()">+ 添加</button>
+            <button class="icon-btn" onclick="toggleTheme()" title="切换主题"><span id="themeIcon">🌙</span></button>
+            <button class="icon-btn login-btn" id="loginBtn" onclick="toggleAdmin()">🔒</button>
+        </div>
+        <div class="batch-bar" id="batchBar" style="display:none;">
+            <span class="count" id="batchCount">已选 0 条</span>
+            <button class="copy-btn" onclick="batchCopy()">📋 一键复制选中</button>
+            <button onclick="batchDelete()" style="border-color:#fdd;color:var(--danger);">🗑 批量删除</button>
+            <button onclick="clearSelection()">✕ 取消</button>
+        </div>
+        <div class="content-area">
+            <div class="table-container">
+                <table>
+                    <thead><tr><th><span class="checkbox-custom" id="selectAllCheckbox" onclick="toggleSelectAll()"></span></th><th>置顶</th><th>标题</th><th>内容预览</th></tr></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+                <div class="empty-state" id="emptyState" style="display:none;">📭 暂无提示词</div>
+            </div>
+            <div class="detail-panel" id="detailPanel">
+                <div id="detailPlaceholder" style="color:var(--text-muted);text-align:center;padding-top:50px;">👆 点击列表查看详情</div>
+                <div id="detailContent" style="display:none;">
+                    <div class="detail-title" id="detailTitle"></div>
+                    <div class="detail-text" id="detailText"></div>
+                    <div class="admin-actions" id="adminActions" style="display:none;">
+                        <button onclick="editCurrentPrompt()">✏️ 编辑</button>
+                        <button class="danger" onclick="deleteCurrentPrompt()">🗑 删除</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modalContainer"></div>
+    <div id="toastContainer"></div>
+
+    <script>
+        (function() {
+            const STORAGE_KEY = 'prompt_manager_data_v3';
+            const THEME_KEY = 'prompt_manager_theme';
+            const SITE_TITLE_KEY = 'prompt_manager_site_title';
+            const ADMIN_PASSWORD = 'qike666';
+
+            let isAdmin = false;
+            let selectedIds = new Set();
+            let currentDetailId = null;
+            let activeCategoryId = 'all';
+            let siteTitle = localStorage.getItem(SITE_TITLE_KEY) || '提示词库';
+            let expandedCategories = new Set();
+            let appData = null;
+
+            const defaultData = {
+                version: 3,
+                categories: [
+                    { id: 'cat_img', name: '图片提示词', children: [
+                            { id: 'subcat_banner', name: '电商banner', children: [
+                                    { id: 'subcat_banner_promotion', name: '促销专题', children: [] },
+                                    { id: 'subcat_banner_product', name: '单品展示', children: [] }
+                                ] },
+                            { id: 'subcat_poster', name: '海报', children: [] },
+                            { id: 'subcat_social', name: '社交媒体配图', children: [] }
+                        ] },
+                    { id: 'cat_video', name: '视频提示词', children: [
+                            { id: 'subcat_camera', name: '运镜控制', children: [] },
+                            { id: 'subcat_scene', name: '场景控制', children: [] },
+                            { id: 'subcat_char', name: '人物控制', children: [] }
+                        ] }
+                ],
+                prompts: [
+                    { id: 'p1', title: '电商banner-促销', content: '高质量电商促销banner，红色渐变背景，金色立体字标题"限时特惠"，3D商品展示在中央，周围有光粒子特效，底部放置优惠券信息栏，整体风格高端大气，8K分辨率，电商平台主图尺寸',
+                        categoryId: 'subcat_banner_promotion', pinned: true, history: [],
+                        createdAt: '2024-12-01T08:00:00', updatedAt: '2024-12-20T10:30:00' },
+                    { id: 'p2', title: '夏日清凉海报', content: '夏日清凉主题海报，冰蓝色调，透明冰块和飞溅的水花构成主体视觉，产品置于冰块之中若隐若现，背景为渐变海洋色，文字采用白色轻盈字体，整体给人清爽透亮的感觉，适合饮料类产品宣传',
+                        categoryId: 'subcat_poster', pinned: false, history: [],
+                    createdAt: '2024-12-05T09:00:00', updatedAt: '2024-12-18T14:00:00' },
+                    { id: 'p3', title: '社交媒体节日配图', content: '社交媒体节日营销配图，温暖治愈风格，扁平化插画风，可爱的节日元素（礼物盒、彩带、气球），柔和的暖色调背景，中央留白区域用于放置品牌LOGO和文案，适合微信朋友圈/小红书/微博等平台发布',
+                        categoryId: 'subcat_social', pinned: false, history: [],
+                    createdAt: '2024-12-08T11:00:00', updatedAt: '2024-12-15T16:00:00' },
+                    { id: 'p4', title: '产品运镜-旋转展示', content: '产品360度旋转运镜展示，相机围绕产品缓慢旋转，从产品正面开始以顺时针方向匀速移动，移动速度均匀流畅无停顿，景深效果使背景虚化突出产品主体，光影随之自然变化，展示产品各个角度的细节',
+                        categoryId: 'subcat_camera', pinned: false, history: [],
+                    createdAt: '2024-12-10T13:00:00', updatedAt: '2024-12-19T09:00:00' }
+                ],
+                editLog: [{ action: '系统初始化', target: '预置示例提示词', time: new Date().toISOString() }]
+            };
+
+            function loadData() {
+                try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) { const p = JSON.parse(raw); if (p && p
+                            .version >= 3) return p; } } catch (e) {}
+                const d = JSON.parse(JSON.stringify(defaultData));
+                saveData(d);
+                return d;
+            }
+
+            function saveData(data) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { showToast(
+                    '⚠ 存储空间不足'); } }
+            appData = loadData();
+
+            // 主题
+            function applyTheme(theme) {
+                document.body.classList.toggle('theme-dark', theme === 'dark');
+                document.getElementById('themeIcon').textContent = theme === 'dark' ? '☀️' : '🌙';
+                localStorage.setItem(THEME_KEY, theme);
+            }
+
+            function toggleTheme() {
+                const next = document.body.classList.contains('theme-dark') ? 'light' : 'dark';
+                applyTheme(next);
+                showToast(next === 'dark' ? '🌙 暗色主题' : '☀️ 亮色主题');
+            }
+            applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+            // 标题编辑
+            function updateSiteTitleDisplay() {
+                document.getElementById('siteTitleDisplay').textContent = siteTitle;
+                document.getElementById('siteTitleInput').value = siteTitle;
+                document.title = siteTitle + ' - 提示词管理';
+            }
+
+            function startEditTitle() {
+                if (!isAdmin) return;
+                const disp = document.getElementById('siteTitleDisplay');
+                const inp = document.getElementById('siteTitleInput');
+                disp.style.display = 'none';
+                inp.style.display = 'block';
+                inp.classList.add('editable');
+                inp.value = siteTitle;
+                inp.focus();
+                inp.select();
+                inp.onblur = finishEditTitle;
+                inp.onkeydown = function(e) { if (e.key === 'Enter') finishEditTitle(); if (e.key === 'Escape') { inp
+                        .value = siteTitle;
+                        finishEditTitle(); } };
+            }
+
+            function finishEditTitle() {
+                const inp = document.getElementById('siteTitleInput');
+                const newTitle = inp.value.trim();
+                if (newTitle && newTitle !== siteTitle) { siteTitle = newTitle;
+                    localStorage.setItem(SITE_TITLE_KEY, siteTitle);
+                    updateSiteTitleDisplay();
+                    showToast('✅ 标题已更新'); }
+                inp.style.display = 'none';
+                inp.classList.remove('editable');
+                document.getElementById('siteTitleDisplay').style.display = 'block';
+                inp.onblur = null;
+                inp.onkeydown = null;
+            }
+            document.getElementById('editTitleIcon').addEventListener('click', startEditTitle);
+            document.getElementById('siteTitleDisplay').addEventListener('dblclick', startEditTitle);
+            updateSiteTitleDisplay();
+
+            // 分类工具
+            function findCategoryById(id, list) {
+                if (!list) list = appData.categories;
+                for (const cat of list) { if (cat.id === id) return cat; if (cat.children) { const found =
+                        findCategoryById(id, cat.children); if (found) return found; } }
+                return null;
+            }
+
+            function getAllDescendantIds(catId) { const ids = [catId]; const cat = findCategoryById(catId); if (cat && cat
+                    .children) cat.children.forEach(c => ids.push(...getAllDescendantIds(c.id))); return ids; }
+
+            function countPromptsInCategory(catId) {
+                if (catId === 'uncategorized') return appData.prompts.filter(p => !p.categoryId).length;
+                const ids = getAllDescendantIds(catId);
+                return appData.prompts.filter(p => p.categoryId && ids.includes(p.categoryId)).length;
+            }
+
+            function getFilteredPrompts() {
+                const term = document.getElementById('searchInput').value.trim().toLowerCase();
+                let filtered = [...appData.prompts];
+                if (activeCategoryId === 'all') {} else if (activeCategoryId === 'uncategorized') filtered = filtered
+                    .filter(p => !p.categoryId);
+                else { const ids = getAllDescendantIds(activeCategoryId);
+                    filtered = filtered.filter(p => p.categoryId && ids.includes(p.categoryId)); }
+                if (term) filtered = filtered.filter(p => p.title.toLowerCase().includes(term) || p.content.toLowerCase()
+                    .includes(term));
+                filtered.sort((a, b) => { if (a.pinned !== b.pinned) return a.pinned ? -1 : 1; return new Date(b.updatedAt ||
+                        b.createdAt) - new Date(a.updatedAt || a.createdAt); });
+                return filtered;
+            }
+
+            function renderSidebar() {
+                const nav = document.getElementById('sidebarNav');
+
+                function makeTree(items, level) {
+                    let html = '';
+                    for (const item of items) {
+                        const hasChildren = item.children && item.children.length > 0;
+                        const isExpanded = expandedCategories.has(item.id);
+                        const promptCount = countPromptsInCategory(item.id);
+                        const isActive = activeCategoryId === item.id;
+                        const padLeft = 10 + level * 18;
+                        html +=
+                            `<div class="tree-item${isActive ? ' active' : ''}" data-cat-id="${item.id}" style="padding-left:${padLeft}px;" onclick="onCategoryClick('${item.id}')">${hasChildren ? `<span class="toggle-icon${isExpanded ? ' expanded' : ''}" onclick="event.stopPropagation();toggleExpand('${item.id}')">▶</span>` : `<span class="toggle-icon" style="visibility:hidden;">▶</span>`}<span class="item-icon">${hasChildren ? '📁' : '📄'}</span><span>${escHtml(item.name)}</span><span class="badge">${promptCount}</span>${isAdmin ? `<span class="edit-actions"><button onclick="event.stopPropagation();renameCategory('${item.id}')" title="重命名">✎</button><button onclick="event.stopPropagation();addSubCategory('${item.id}')" title="添加子分类">+</button><button onclick="event.stopPropagation();deleteCategory('${item.id}')" title="删除">×</button></span>` : ''}</div>`;
+                        if (hasChildren) html +=
+                            `<div class="children-container${isExpanded ? '' : ' collapsed'}" data-cat-children="${item.id}">${makeTree(item.children, level + 1)}</div>`;
+                    }
+                    return html;
+                }
+                let html = '';
+                html +=
+                    `<div class="tree-item${activeCategoryId === 'all' ? ' active' : ''}" data-cat-id="all" onclick="onCategoryClick('all')"><span class="toggle-icon" style="visibility:hidden;">▶</span><span class="item-icon">🏠</span>全部提示词<span class="badge">${appData.prompts.length}</span></div>`;
+                html += makeTree(appData.categories, 0);
+                const uncount = appData.prompts.filter(p => !p.categoryId).length;
+                if (uncount > 0) html +=
+                    `<div class="tree-item${activeCategoryId === 'uncategorized' ? ' active' : ''}" data-cat-id="uncategorized" onclick="onCategoryClick('uncategorized')"><span class="toggle-icon" style="visibility:hidden;">▶</span><span class="item-icon">❓</span>未分类<span class="badge">${uncount}</span></div>`;
+                nav.innerHTML = html;
+                nav.classList.toggle('editing', isAdmin);
+                document.getElementById('sidebarFooter').style.display = isAdmin ? 'flex' : 'none';
+                document.getElementById('sidebarHeader').classList.toggle('admin-mode', isAdmin);
+            }
+
+            function toggleExpand(catId) { if (expandedCategories.has(catId)) expandedCategories.delete(catId);
+                else expandedCategories.add(catId);
+                renderSidebar(); }
+
+            function onCategoryClick(catId) { activeCategoryId = catId;
+                currentDetailId = null;
+                renderSidebar();
+                renderTable(); }
+
+            function renderTable() {
+                const filtered = getFilteredPrompts();
+                const tbody = document.getElementById('tableBody');
+                const empty = document.getElementById('emptyState');
+                document.getElementById('totalCount').textContent = appData.prompts.length;
+                if (filtered.length === 0) { tbody.innerHTML = '';
+                    empty.style.display = 'block'; } else { empty.style.display = 'none'; let html = '';
+                    const term = document.getElementById('searchInput').value.trim().toLowerCase();
+                    for (const p of filtered) { const sel = selectedIds.has(p.id); const preview = p.content.length > 60 ? p
+                            .content.substring(0, 60) + '...' : p.content; const titleDisplay = term ? highlightText(p.title,
+                            term) : escHtml(p.title); const previewDisplay = term ? highlightText(preview, term) : escHtml(
+                            preview);
+                        html +=
+                            `<tr class="${sel ? 'selected' : ''} ${p.pinned ? 'pinned-row' : ''}" data-prompt-id="${p.id}" onclick="selectPromptRow('${p.id}')"><td style="text-align:center;" onclick="event.stopPropagation();"><span class="checkbox-custom${sel ? ' checked' : ''}" onclick="toggleCheckbox('${p.id}',event)">${sel ? '✓' : ''}</span></td><td style="text-align:center;" onclick="event.stopPropagation();"><span class="pin-icon${p.pinned ? '' : ' unpinned'}" onclick="togglePin('${p.id}',event)">📌</span></td><td><strong>${titleDisplay}</strong></td><td class="content-preview">${previewDisplay}</td></tr>`; }
+                    tbody.innerHTML = html; }
+                updateBatchBar();
+                updateDetailPanel();
+                updateSelectAllCheckbox();
+            }
+
+            function highlightText(text, term) { if (!term) return escHtml(text); const escaped = escHtml(text); const regex =
+                    new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'); return escaped.replace(regex,
+                    '<span class="highlight-match">$1</span>'); }
+
+            function escHtml(s) { const d = document.createElement('div');
+                d.textContent = s; return d.innerHTML; }
+
+            function updateBatchBar() { const bar = document.getElementById('batchBar'); if (selectedIds.size > 0) { bar.style
+                    .display = 'flex';
+                    document.getElementById('batchCount').textContent = `已选 ${selectedIds.size} 条`; } else bar.style
+                    .display = 'none'; }
+
+            function updateDetailPanel() {
+                const placeholder = document.getElementById('detailPlaceholder');
+                const content = document.getElementById('detailContent');
+                const adminActions = document.getElementById('adminActions');
+                if (currentDetailId) { const p = appData.prompts.find(pr => pr.id === currentDetailId); if (p) { placeholder
+                        .style.display = 'none';
+                        content.style.display = 'block';
+                        document.getElementById('detailTitle').innerHTML = escHtml(p.title) + (p.pinned ? ' 📌' : '');
+                        document.getElementById('detailText').textContent = p.content;
+                        adminActions.style.display = isAdmin ? 'flex' : 'none'; } else { placeholder.style.display =
+                            'block';
+                        content.style.display = 'none';
+                        currentDetailId = null; } } else { placeholder.style.display = 'block';
+                    content.style.display = 'none'; }
+            }
+
+            function updateSelectAllCheckbox() { const filtered = getFilteredPrompts(); const cb = document.getElementById(
+                    'selectAllCheckbox'); if (filtered.length === 0) { cb.classList.remove('checked');
+                    cb.textContent = ''; } else if (filtered.every(p => selectedIds.has(p.id))) { cb.classList.add(
+                        'checked');
+                    cb.textContent = '✓'; } else { cb.classList.remove('checked');
+                    cb.textContent = ''; } }
+
+            function selectPromptRow(id) { currentDetailId = id;
+                updateDetailPanel(); }
+
+            function toggleCheckbox(id, event) { event.stopPropagation(); if (selectedIds.has(id)) selectedIds.delete(id);
+                else selectedIds.add(id);
+                renderTable(); }
+
+            function toggleSelectAll() { const filtered = getFilteredPrompts(); const allSel = filtered.every(p => selectedIds
+                    .has(p.id)); if (allSel) filtered.forEach(p => selectedIds.delete(p.id));
+                else filtered.forEach(p => selectedIds.add(p.id));
+                renderTable(); }
+
+            function clearSelection() { selectedIds.clear();
+                renderTable(); }
+
+            function togglePin(id, event) { event.stopPropagation(); if (!isAdmin) return; const p = appData.prompts.find(pr =>
+                    pr.id === id); if (p) { p.pinned = !p.pinned;
+                    p.updatedAt = new Date().toISOString();
+                    addEditLog(p.pinned ? '置顶' : '取消置顶', p.title);
+                    saveData(appData);
+                    renderTable(); } }
+
+            function batchCopy() { if (selectedIds.size === 0) return; const allPrompts = appData.prompts; const
+                    selectedPrompts = allPrompts.filter(p => selectedIds.has(p.id)); const texts = selectedPrompts.map(p =>
+                        p.content); const result = texts.join('；') + (texts.length > 0 ? '；' : '');
+                copyToClipboard(result);
+                showToast(`✅ 已复制 ${texts.length} 条`); }
+
+            function batchDelete() { if (!isAdmin || selectedIds.size === 0) return; if (!confirm(`确定删除选中的 ${selectedIds
+                        .size} 条吗？此操作不可恢复。`)) return;
+                appData.prompts = appData.prompts.filter(p => !selectedIds.has(p.id));
+                addEditLog('批量删除', selectedIds.size + '条');
+                selectedIds.clear(); if (currentDetailId && !appData.prompts.find(p => p.id === currentDetailId))
+                    currentDetailId = null;
+                saveData(appData);
+                refreshAll();
+                showToast('已删除'); }
+
+            function copyToClipboard(text) { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() =>
+                    fallbackCopy(text));
+                else fallbackCopy(text); }
+
+            function fallbackCopy(text) { const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove(); }
+
+            function editCurrentPrompt() { if (!isAdmin || !currentDetailId) return; const p = appData.prompts.find(pr => pr
+                    .id === currentDetailId); if (p) showEditModal(p); }
+
+            function deleteCurrentPrompt() { if (!isAdmin || !currentDetailId) return; const p = appData.prompts.find(pr => pr
+                    .id === currentDetailId); if (p && confirm(`删除「${p.title}」？`)) { appData.prompts = appData.prompts
+                    .filter(pr => pr.id !== currentDetailId);
+                addEditLog('删除', p.title);
+                currentDetailId = null;
+                saveData(appData);
+                refreshAll();
+                showToast('已删除'); } }
+
+            function addEditLog(action, target) { appData.editLog.push({ action, target, time: new Date().toISOString() }); if (
+                    appData.editLog.length > 200) appData.editLog = appData.editLog.slice(-200); }
+
+            function showEditModal(prompt) {
+                const isNew = !prompt;
+                const p = prompt || { id: generateId(), title: '', content: '', categoryId: (activeCategoryId !== 'all' &&
+                        activeCategoryId !== 'uncategorized') ? activeCategoryId : null, pinned: false, history: [],
+                    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+                const overlay = document.createElement('div');
+                overlay.className = 'modal-overlay';
+                overlay.innerHTML = `
+                <div class="modal" style="width:560px;max-height:90vh;">
+                    <h3>${isNew ? '➕ 添加提示词' : '✏️ 编辑提示词'}</h3>
+                    <label>标题 *</label><input type="text" id="editTitle" value="${escHtml(p.title)}" placeholder="输入标题...">
+                    <label>分类</label><select id="editCategory"><option value="">-- 选择分类 --</option>${generateCategoryOptions(p.categoryId)}</select>
+                    <label>内容 *</label><textarea id="editContent" placeholder="输入提示词内容..." style="min-height:100px;">${escHtml(p.content)}</textarea>
+                    <div class="btn-row"><button onclick="closeModal()">取消</button><button class="primary" onclick="savePrompt('${p.id}',${isNew})">💾 保存</button></div>
+                </div>`;
+                overlay.addEventListener('click', function(e) { if (e.target === overlay) closeModal(); });
+                document.getElementById('modalContainer').appendChild(overlay);
+                document.getElementById('editTitle').focus();
+            }
+
+            function generateCategoryOptions(selectedId) { let opts = '';
+
+                function walk(items, depth) { for (const item of items) { const prefix = '　'.repeat(depth);
+                        opts +=
+                            `<option value="${item.id}"${item.id === selectedId ? ' selected' : ''}>${prefix}${escHtml(item.name)}</option>`; if (
+                            item.children) walk(item.children, depth + 1); } }
+                walk(appData.categories, 0); return opts; }
+
+            function savePrompt(promptId, isNew) { const title = document.getElementById('editTitle').value.trim(); const
+                content = document.getElementById('editContent').value.trim(); const categoryId = document.getElementById(
+                    'editCategory').value || null; if (!title || !content) { showToast('⚠ 标题和内容不能为空'); return; } if (
+                    isNew) { appData.prompts.push({ id: promptId, title, content, categoryId, pinned: false, history: [],
+                        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+                    addEditLog('创建', title); } else { const p = appData.prompts.find(pr => pr.id === promptId); if (p) { if (p
+                            .content !== content || p.title !== title) { p.history.push({ title: p.title, content: p.content,
+                                time: p.updatedAt || p.createdAt }); if (p.history.length > 20) p.history = p.history.slice(-
+                                20); }
+                        p.title = title;
+                        p.content = content;
+                        p.categoryId = categoryId;
+                        p.updatedAt = new Date().toISOString();
+                        addEditLog('编辑', title); } }
+                saveData(appData);
+                closeModal();
+                refreshAll();
+                showToast(isNew ? '✅ 已添加' : '✅ 已更新'); }
+
+            function closeModal() { document.getElementById('modalContainer').innerHTML = ''; }
+
+            function generateId() { return 'p_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 7); }
+
+            function generateShortId() { return Date.now().toString(36) + Math.random().toString(36).substring(2, 5); }
+
+            // ============ 分类管理（完整实现） ============
+            function generateAllCategoryOptions() { let opts = '';
+
+                function walk(items, depth) { for (const item of items) { const prefix = '　'.repeat(depth);
+                        opts += `<option value="${item.id}">${prefix}${escHtml(item.name)}</option>`; if (item.children) walk(
+                            item.children, depth + 1); } }
+                walk(appData.categories, 0); return opts; }
+
+            function addCategory() {
+                if (!isAdmin) return;
+                const overlay = document.createElement('div');
+                overlay.className = 'modal-overlay';
+                overlay.innerHTML = `
+                <div class="modal" style="width:420px;">
+                    <h3>➕ 添加分类</h3>
+                    <label>分类类型</label><select id="catType"><option value="top">顶级分类</option><option value="sub">子分类（选择父级）</option></select>
+                    <div id="parentSelectWrap" style="display:none;"><label>父级分类</label><select id="parentSelect">${generateAllCategoryOptions()}</select></div>
+                    <label>分类名称</label><input type="text" id="catName" placeholder="输入名称...">
+                    <div class="btn-row"><button onclick="closeModal()">取消</button><button class="primary" onclick="saveNewCategory()">保存</button></div>
+                </div>`;
+                overlay.addEventListener('click', function(e) { if (e.target === overlay) closeModal(); });
+                document.getElementById('modalContainer').appendChild(overlay);
+                document.getElementById('catType').addEventListener('change', function() { document.getElementById(
+                        'parentSelectWrap').style.display = this.value === 'sub' ? 'block' : 'none'; });
+                document.getElementById('catName').focus();
+            }
+
+            function saveNewCategory() { const catType = document.getElementById('catType').value; const name = document
+                    .getElementById('catName').value.trim(); if (!name) { showToast('⚠ 请输入名称'); return; } if (catType ===
+                    'top') { appData.categories.push({ id: 'cat_' + generateShortId(), name, children: [] });
+                    addEditLog('创建顶级分类', name); } else { const parentId = document.getElementById('parentSelect').value;
+                    const parent = findCategoryById(parentId); if (parent) { if (!parent.children) parent.children = [];
+                        parent.children.push({ id: 'subcat_' + generateShortId(), name, children: [] });
+                        addEditLog('创建子分类', name); } }
+                saveData(appData);
+                closeModal();
+                refreshAll();
+                showToast('✅ 分类已添加'); }
+
+            function addSubCategory(parentId) { if (!isAdmin) return; const parent = findCategoryById(parentId); if (!parent)
+                    return; const overlay = document.createElement('div');
+                overlay.className = 'modal-overlay';
+                overlay.innerHTML =
+                    `<div class="modal" style="width:380px;"><h3>➕ 添加子分类</h3><label>父级：${escHtml(parent.name)}</label><label>名称</label><input type="text" id="subCatName" placeholder="输入名称..."><div class="btn-row"><button onclick="closeModal()">取消</button><button class="primary" onclick="saveSubCategory('${parentId}')">保存</button></div></div>`;
+                overlay.addEventListener('click', function(e) { if (e.target === overlay) closeModal(); });
+                document.getElementById('modalContainer').appendChild(overlay);
+                document.getElementById('subCatName').focus(); }
+
+            function saveSubCategory(parentId) { const name = document.getElementById('subCatName').value.trim(); if (!name) {
+                    showToast('⚠ 请输入名称'); return; } const parent = findCategoryById(parentId); if (parent) { if (!parent
+                        .children) parent.children = [];
+                    parent.children.push({ id: 'subcat_' + generateShortId(), name, children: [] });
+                    addEditLog('创建子分类', name);
+                    saveData(appData);
+                    closeModal();
+                    refreshAll();
+                    showToast('✅ 已添加'); } }
+
+            function renameCategory(catId) { if (!isAdmin) return; const cat = findCategoryById(catId); if (!cat) return; const
+                overlay = document.createElement('div');
+                overlay.className = 'modal-overlay';
+                overlay.innerHTML =
+                    `<div class="modal" style="width:380px;"><h3>✏️ 重命名</h3><label>当前：${escHtml(cat.name)}</label><input type="text" id="renameInput" value="${escHtml(cat.name)}"><div class="btn-row"><button onclick="closeModal()">取消</button><button class="primary" onclick="confirmRename('${catId}')">确认</button></div></div>`;
+                overlay.addEventListener('click', function(e) { if (e.target === overlay) closeModal(); });
+                document.getElementById('modalContainer').appendChild(overlay);
+                document.getElementById('renameInput').focus();
+                document.getElementById('renameInput').select(); }
+
+            function confirmRename(catId) { const newName = document.getElementById('renameInput').value.trim(); if (!newName) {
+                    showToast('⚠ 名称不能为空'); return; } const cat = findCategoryById(catId); if (cat) { const oldName = cat
+                        .name;
+                    cat.name = newName;
+                    addEditLog('重命名', oldName + ' → ' + newName);
+                    saveData(appData);
+                    closeModal();
+                    refreshAll();
+                    showToast('✅ 已重命名'); } }
+
+            function deleteCategory(catId) { if (!isAdmin) return; const cat = findCategoryById(catId); if (!cat) return; const
+                count = countPromptsInCategory(catId); const msg = count > 0 ?
+                    `该分类下有 ${count} 条提示词，删除后变为"未分类"。\n确定删除「${cat.name}」？` :
+                    `确定删除「${cat.name}」？`; if (!confirm(msg)) return;
+
+                function removeFromTree(list) { for (let i = list.length - 1; i >= 0; i--) { if (list[i].id === catId) { list
+                            .splice(i, 1); return true; } if (list[i].children && removeFromTree(list[i].children))
+                        return true; } return false; }
+                removeFromTree(appData.categories); const ids = getAllDescendantIds(catId);
+                appData.prompts.forEach(p => { if (p.categoryId && ids.includes(p.categoryId)) p.categoryId = null; }); if (
+                    activeCategoryId === catId) activeCategoryId = 'all';
+                addEditLog('删除分类', cat.name);
+                saveData(appData);
+                refreshAll();
+                showToast('✅ 已删除'); }
+
+            function viewEditLog() { if (!isAdmin) return; const logs = appData.editLog.slice().reverse(); const overlay =
+                    document.createElement('div');
+                overlay.className = 'modal-overlay';
+                overlay.innerHTML = `
+                <div class="modal" style="width:550px;max-height:70vh;"><h3>📋 编辑日志</h3>
+                <div style="max-height:45vh;overflow-y:auto;font-size:12.5px;line-height:1.8;">${logs.length === 0 ? '<p style="color:var(--text-muted);">暂无日志</p>' : ''}${logs.map(l => `<div style="padding:4px 0;border-bottom:1px solid var(--border-light);"><span style="color:var(--text-secondary);">${formatTime(l.time)}</span> — ${escHtml(l.action)}：<strong>${escHtml(l.target)}</strong></div>`).join('')}</div>
+                <div class="btn-row"><button onclick="clearEditLog()" style="color:var(--danger);border-color:#fdd;">清空日志</button><button onclick="closeModal()">关闭</button></div></div>`;
+                overlay.addEventListener('click', function(e) { if (e.target === overlay) closeModal(); });
+                document.getElementById('modalContainer').appendChild(overlay); }
+
+            function clearEditLog() { if (!confirm('清空所有日志？')) return;
+                appData.editLog = [];
+                saveData(appData);
+                closeModal();
+                refreshAll();
+                showToast('日志已清空'); }
+
+            function exportSite() { if (!isAdmin) return;
+                saveData(appData); const htmlText = document.documentElement.outerHTML; const dataPattern =
+                    /(const defaultData = )\{[\s\S]*?(\n\s*\};)/; const replacement = '$1' + JSON.stringify(appData, null, 12)
+                    .replace(/\n/g, '\n        ') + '$2'; let newHtml = htmlText.replace(dataPattern, replacement); if (
+                    newHtml === htmlText) { showToast('⚠ 导出失败'); return; } const blob = new Blob(['<!DOCTYPE html>\n' +
+                    newHtml.replace(/^<!DOCTYPE html>\n?/i, '')
+                ], { type: 'text/html' }); const url = URL.createObjectURL(blob); const a = document.createElement(
+                'a');
+            a.href = url;
+            a.download = siteTitle + '_' + new Date().toISOString().slice(0, 10) + '.html';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('✅ 已导出'); }
+
+            function formatTime(isoStr) { try { const d = new Date(isoStr); const pad = n => String(n).padStart(2,
+                    '0'); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; } catch (
+                e) { return isoStr; } }
+
+            function showToast(msg) { const container = document.getElementById('toastContainer'); const toast = document
+                    .createElement('div');
+                toast.className = 'toast';
+                toast.textContent = msg;
+                container.appendChild(toast);
+                setTimeout(() => { if (toast.parentNode) toast.remove(); }, 2000); }
+
+            function toggleAdmin() { if (isAdmin) { isAdmin = false;
+                    document.getElementById('loginBtn').classList.remove('logged-in');
+                    document.getElementById('loginBtn').textContent = '🔒';
+                    document.getElementById('addPromptBtn').classList.remove('visible');
+                    refreshAll();
+                    showToast('已退出管理'); } else showPasswordModal(); }
+
+            function showPasswordModal() { const overlay = document.createElement('div');
+                overlay.className = 'modal-overlay';
+                overlay.innerHTML =
+                    `<div class="modal" style="width:350px;"><h3>🔐 管理登录</h3><input type="password" id="passwordInput" placeholder="输入密码..." style="margin-top:8px;"><div class="btn-row"><button onclick="closeModal()">取消</button><button class="primary" onclick="verifyPassword()">确认</button></div></div>`;
+                overlay.addEventListener('click', function(e) { if (e.target === overlay) closeModal(); });
+                document.getElementById('modalContainer').appendChild(overlay);
+                document.getElementById('passwordInput').focus();
+                document.getElementById('passwordInput').addEventListener('keydown', function(e) { if (e.key === 'Enter')
+                        verifyPassword(); }); }
+
+            function verifyPassword() { const inp = document.getElementById('passwordInput'); if (inp && inp.value ===
+                    ADMIN_PASSWORD) { isAdmin = true;
+                    document.getElementById('loginBtn').classList.add('logged-in');
+                    document.getElementById('loginBtn').textContent = '🔓';
+                    document.getElementById('addPromptBtn').classList.add('visible');
+                    closeModal();
+                    refreshAll();
+                    showToast('✅ 已进入管理后台'); } else { showToast('❌ 密码错误'); if (inp) { inp.value = '';
+                        inp.focus(); } } }
+
+            function onSearch() { selectedIds.clear();
+                currentDetailId = null;
+                renderTable(); }
+
+            function refreshAll() { renderSidebar();
+                renderTable(); if (isAdmin) document.getElementById('addPromptBtn').classList.add('visible');
+                else document.getElementById('addPromptBtn').classList.remove('visible'); }
+
+            function addPrompt() { if (!isAdmin) return;
+                showEditModal(null); }
+
+            // 暴露全局函数
+            window.toggleTheme = toggleTheme;
+            window.toggleAdmin = toggleAdmin;
+            window.verifyPassword = verifyPassword;
+            window.closeModal = closeModal;
+            window.onSearch = onSearch;
+            window.toggleExpand = toggleExpand;
+            window.onCategoryClick = onCategoryClick;
+            window.selectPromptRow = selectPromptRow;
+            window.toggleCheckbox = toggleCheckbox;
+            window.toggleSelectAll = toggleSelectAll;
+            window.clearSelection = clearSelection;
+            window.togglePin = togglePin;
+            window.batchCopy = batchCopy;
+            window.batchDelete = batchDelete;
+            window.editCurrentPrompt = editCurrentPrompt;
+            window.deleteCurrentPrompt = deleteCurrentPrompt;
+            window.savePrompt = savePrompt;
+            window.saveNewCategory = saveNewCategory;
+            window.saveSubCategory = saveSubCategory;
+            window.confirmRename = confirmRename;
+            window.addCategory = addCategory;
+            window.addSubCategory = addSubCategory;
+            window.renameCategory = renameCategory;
+            window.deleteCategory = deleteCategory;
+            window.exportSite = exportSite;
+            window.viewEditLog = viewEditLog;
+            window.clearEditLog = clearEditLog;
+            window.addPrompt = addPrompt;
+
+            document.addEventListener('keydown', function(e) {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'c' && selectedIds.size > 0 && document.activeElement ===
+                    document.body) { batchCopy();
+                    e.preventDefault(); }
+                if ((e.ctrlKey || e.metaKey) && e.key === 'a' && document.activeElement === document.body) {
+                    toggleSelectAll();
+                    e.preventDefault(); }
+            });
+
+            refreshAll();
+            console.log('✅ 提示词管理工具 v3.3 – 分类管理已修复');
+        })();
+    </script>
+</body>
+</html>
